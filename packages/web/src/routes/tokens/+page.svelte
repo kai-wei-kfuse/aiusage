@@ -30,7 +30,7 @@
   $: $dateRange, $selectedDevice, $selectedTool, loadData()
 
   function getTotal(d) {
-    return d.inputTokens + d.outputTokens + (d.cacheReadTokens || 0) + (d.cacheWriteTokens || 0) + (d.thinkingTokens || 0)
+    return d.inputTokens + d.outputTokens + (d.cacheReadTokens || 0) + (d.cacheWriteTokens || 0)
   }
 
   function getMaxTokens() {

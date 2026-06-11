@@ -49,6 +49,15 @@ describe('CodexParser', () => {
     expect(result!.toolCalls[0].recordId).toBe(result!.record.id)
   })
 
+  it('subtracts cached input tokens from billable input tokens', () => {
+    const parser = new CodexParser()
+    const result = parser.parseLine(lines[4], { ...baseContext, lineOffset: 400 })
+    expect(result).not.toBeNull()
+    expect(result!.record.inputTokens).toBe(150)
+    expect(result!.record.cacheReadTokens).toBe(50)
+    expect(result!.record.outputTokens).toBe(80)
+  })
+
   it('associates multiple tool calls with one token_count', () => {
     const parser = new CodexParser()
     // Parse two function_calls

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import Database from 'better-sqlite3'
 import { initializeDatabase } from '../../src/db/index.js'
-import { insertSyncedRecord, getSyncedRecordById } from '../../src/db/synced-records.js'
+import { insertSyncedRecord, getSyncedRecordById, mergeSyncedRecordsIntoRecords } from '../../src/db/synced-records.js'
 import type { SyncRecord } from '@aiusage/core'
 
 function createTestSyncRecord(overrides: Partial<SyncRecord> = {}): SyncRecord {
@@ -63,5 +63,25 @@ describe('Synced Records', () => {
 
     const retrieved = getSyncedRecordById(db, 'sync-1')
     expect(retrieved!.model).toBe('claude-sonnet-4-6')
+  })
+
+  it('marks merged synced records as synced copies while preserving source metadata', () => {
+    insertSyncedRecord(db, createTestSyncRecord({
+      id: 'remote-1',
+      sourceFile: '/Users/alice/.claude/projects/app/session.jsonl',
+      cwd: '/Users/alice/projects/app',
+      platform: 'darwin',
+    }))
+
+    const inserted = mergeSyncedRecordsIntoRecords(db)
+
+    expect(inserted).toBe(1)
+    const row = db.prepare('SELECT source_file, cwd, platform, is_synced_copy FROM records WHERE id = ?').get('remote-1') as any
+    expect(row).toMatchObject({
+      source_file: '/Users/alice/.claude/projects/app/session.jsonl',
+      cwd: '/Users/alice/projects/app',
+      platform: 'darwin',
+      is_synced_copy: 1,
+    })
   })
 })

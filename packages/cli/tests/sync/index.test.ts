@@ -49,6 +49,7 @@ describe('SyncOrchestrator', () => {
       device: 'other-device',
       deviceInstanceId: 'device-456',
       updatedAt: 1776738085700,
+      sourceFile: '/remote/original-session.jsonl',
     }
 
     mockBackend.listFiles.mockResolvedValueOnce(['device-456/2026/05/13.ndjson'])
@@ -65,6 +66,7 @@ describe('SyncOrchestrator', () => {
 
     const synced = db.prepare('SELECT * FROM synced_records WHERE id = ?').get('remote-1')
     expect(synced).not.toBeNull()
+    expect(mockBackend.writeFile).not.toHaveBeenCalled()
   })
 
   it('uploads unsynced local records', async () => {

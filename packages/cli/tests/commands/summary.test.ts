@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { mkdirSync, rmSync } from 'node:fs'
 import { initializeDatabase } from '../../src/db/index.js'
 import { insertRecord } from '../../src/db/records.js'
-import { insertSyncedRecord } from '../../src/db/synced-records.js'
+import { insertSyncedRecord, mergeSyncedRecordsIntoRecords } from '../../src/db/synced-records.js'
 import { insertToolCall } from '../../src/db/tool-calls.js'
 import { generateSummary } from '../../src/commands/summary.js'
 import type { StatsRecord, SyncRecord, ToolCallRecord } from '@aiusage/core'
@@ -68,6 +68,22 @@ describe('Summary Command', () => {
     expect(summary.byTool['codex'].tokens).toBe(3200)
   })
 
+  it('does not add thinking tokens into total token counts', () => {
+    insertRecord(db, createTestRecord({
+      id: 'r1',
+      inputTokens: 100,
+      outputTokens: 50,
+      cacheReadTokens: 10,
+      cacheWriteTokens: 5,
+      thinkingTokens: 30,
+      cost: 0.001,
+    }))
+
+    const summary = generateSummary(db)
+    expect(summary.totalTokens).toBe(165)
+    expect(summary.byTool['claude-code'].tokens).toBe(165)
+  })
+
   it('returns empty summary when no data', () => {
     const summary = generateSummary(db)
     expect(summary.totalTokens).toBe(0)
@@ -111,6 +127,36 @@ describe('Summary Command', () => {
     const summary = generateSummary(db, { currentDeviceInstanceId: 'device-123' })
     // local: 100+50=150, synced: 200+100=300, total=450
     expect(summary.totalTokens).toBe(450)
+    expect(summary.deviceCount).toBe(2)
+  })
+
+  it('does not double-count synced copies merged into records', () => {
+    insertRecord(db, createTestRecord({ id: 'local1', inputTokens: 100, outputTokens: 50, cacheWriteTokens: 0, cost: 0.001 }))
+    insertSyncedRecord(db, {
+      id: 'synced1',
+      ts: Date.now(),
+      tool: 'codex',
+      model: 'gpt-4',
+      provider: 'openai',
+      inputTokens: 200,
+      outputTokens: 100,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      thinkingTokens: 0,
+      cost: 0.002,
+      costSource: 'pricing',
+      sessionKey: 'sk1',
+      device: 'remote-device',
+      deviceInstanceId: 'remote-uuid',
+      updatedAt: Date.now(),
+      sourceFile: '/remote/original-session.jsonl',
+    })
+    expect(mergeSyncedRecordsIntoRecords(db)).toBe(1)
+
+    const summary = generateSummary(db, { currentDeviceInstanceId: 'device-123' })
+
+    expect(summary.totalTokens).toBe(450)
+    expect(summary.recordCount).toBe(2)
     expect(summary.deviceCount).toBe(2)
   })
 

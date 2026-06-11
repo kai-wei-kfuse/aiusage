@@ -28,7 +28,7 @@ export function generateSummary(db: Database.Database, options?: SummaryOptions)
   let byToolSql: string
   let byToolParams: Record<string, unknown> = {}
 
-  const localOnlyFilter = "AND source_file NOT LIKE 'synced/%'"
+  const localOnlyFilter = 'AND is_synced_copy = 0'
   const toolWhere = options?.tool ? 'AND tool = @tool' : ''
   const toolParam = options?.tool ? { tool: options.tool } : {}
   const timeWhere = [
@@ -44,7 +44,7 @@ export function generateSummary(db: Database.Database, options?: SummaryOptions)
     // All devices: UNION (exclude merged synced records from records to avoid double-counting)
     totalsSql = `
       SELECT
-        COALESCE(SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens + thinking_tokens), 0) AS totalTokens,
+        COALESCE(SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens), 0) AS totalTokens,
         COALESCE(SUM(cost), 0) AS totalCost,
         COUNT(*) AS recordCount
       FROM (
@@ -56,7 +56,7 @@ export function generateSummary(db: Database.Database, options?: SummaryOptions)
 
     byToolSql = `
       SELECT tool,
-             SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens + thinking_tokens) AS tokens,
+             SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens) AS tokens,
              SUM(cost) AS cost
       FROM (
         SELECT tool, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, thinking_tokens, cost FROM records WHERE 1=1 ${localOnlyFilter} ${toolWhere} ${timeWhere}
@@ -69,7 +69,7 @@ export function generateSummary(db: Database.Database, options?: SummaryOptions)
     // Specific other device
     totalsSql = `
       SELECT
-        COALESCE(SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens + thinking_tokens), 0) AS totalTokens,
+        COALESCE(SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens), 0) AS totalTokens,
         COALESCE(SUM(cost), 0) AS totalCost,
         COUNT(*) AS recordCount
       FROM synced_records WHERE device_instance_id = @device ${toolWhere} ${timeWhere}`
@@ -77,7 +77,7 @@ export function generateSummary(db: Database.Database, options?: SummaryOptions)
 
     byToolSql = `
       SELECT tool,
-             SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens + thinking_tokens) AS tokens,
+             SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens) AS tokens,
              SUM(cost) AS cost
       FROM synced_records WHERE device_instance_id = @device ${toolWhere} ${timeWhere}
       GROUP BY tool ORDER BY cost DESC`
@@ -86,7 +86,7 @@ export function generateSummary(db: Database.Database, options?: SummaryOptions)
     // Local only (current device specified or no currentId)
     totalsSql = `
       SELECT
-        COALESCE(SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens + thinking_tokens), 0) AS totalTokens,
+        COALESCE(SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens), 0) AS totalTokens,
         COALESCE(SUM(cost), 0) AS totalCost,
         COUNT(*) AS recordCount
       FROM records WHERE 1=1 ${currentId ? localOnlyFilter : ''} ${toolWhere} ${timeWhere}`
@@ -94,7 +94,7 @@ export function generateSummary(db: Database.Database, options?: SummaryOptions)
 
     byToolSql = `
       SELECT tool,
-             SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens + thinking_tokens) AS tokens,
+             SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens) AS tokens,
              SUM(cost) AS cost
       FROM records WHERE 1=1 ${currentId ? localOnlyFilter : ''} ${toolWhere} ${timeWhere}
       GROUP BY tool ORDER BY cost DESC`
@@ -115,7 +115,7 @@ export function generateSummary(db: Database.Database, options?: SummaryOptions)
   let deviceCount = 1
   let deviceLabel: string | null = null
   if (currentId) {
-    const localDevices = db.prepare('SELECT DISTINCT device_instance_id FROM records').all() as any[]
+    const localDevices = db.prepare('SELECT DISTINCT device_instance_id FROM records WHERE is_synced_copy = 0').all() as any[]
     const syncedDevices = db.prepare('SELECT DISTINCT device_instance_id FROM synced_records WHERE device_instance_id != ?').all(currentId) as any[]
     const allDeviceIds = new Set([...localDevices.map(d => d.device_instance_id), ...syncedDevices.map(d => d.device_instance_id)])
     deviceCount = allDeviceIds.size

@@ -21,11 +21,12 @@ export function createReadonlyViews(db: Database.Database): void {
       cache_read_tokens,
       cache_write_tokens,
       thinking_tokens,
-      (input_tokens + output_tokens + cache_read_tokens + cache_write_tokens + thinking_tokens) AS total_tokens,
+      (input_tokens + output_tokens + cache_read_tokens + cache_write_tokens) AS total_tokens,
       cost,
       cost_source,
       session_id,
       source_file,
+      is_synced_copy,
       device,
       device_instance_id,
       ingested_at,
@@ -70,7 +71,7 @@ export function createReadonlyViews(db: Database.Database): void {
       SUM(cache_read_tokens) AS cache_read_tokens,
       SUM(cache_write_tokens) AS cache_write_tokens,
       SUM(thinking_tokens) AS thinking_tokens,
-      SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens + thinking_tokens) AS total_tokens,
+      SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens) AS total_tokens,
       SUM(cost) AS total_cost
     FROM records
     GROUP BY session_id, tool, model, provider, device, device_instance_id;
@@ -107,6 +108,7 @@ export function createV1Schema(db: Database.Database): void {
       cost_source       TEXT NOT NULL DEFAULT 'pricing',
       session_id        TEXT NOT NULL,
       source_file       TEXT NOT NULL,
+      is_synced_copy    INTEGER NOT NULL DEFAULT 0,
       device            TEXT NOT NULL,
       device_instance_id TEXT NOT NULL
     );
@@ -164,6 +166,7 @@ export function createV1Schema(db: Database.Database): void {
     CREATE INDEX idx_records_model      ON records(model);
     CREATE INDEX idx_records_session    ON records(session_id);
     CREATE INDEX idx_records_source     ON records(source_file);
+    CREATE INDEX idx_records_synced_copy ON records(is_synced_copy);
     CREATE INDEX idx_records_cost_source ON records(cost_source);
     CREATE INDEX idx_synced_records_ts      ON synced_records(ts DESC);
     CREATE INDEX idx_synced_records_tool    ON synced_records(tool);

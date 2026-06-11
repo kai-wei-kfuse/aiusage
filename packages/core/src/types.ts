@@ -35,11 +35,11 @@ export interface StatsRecord {
   tool: Tool
   model: string                        // 如 "claude-sonnet-4-6"，未知时为 "unknown"
   provider: string                     // 如 "anthropic"、"openai"
-  inputTokens: number
-  outputTokens: number
-  cacheReadTokens: number
-  cacheWriteTokens: number
-  thinkingTokens: number               // reasoning/thinking token；不可用时为 0
+  inputTokens: number                  // 非缓存输入 token；不含 cacheReadTokens
+  outputTokens: number                 // 总输出 token；已包含 reasoning/thinking token
+  cacheReadTokens: number              // 命中缓存的输入 token
+  cacheWriteTokens: number             // 写入缓存的输入 token
+  thinkingTokens: number               // outputTokens 的 breakdown；仅展示，不额外计入 total/cost
   cost: number                         // USD，由价格表计算
   costSource: 'log' | 'pricing' | 'unknown'
   sessionId: string

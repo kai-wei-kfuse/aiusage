@@ -148,7 +148,7 @@ function getPeriodUsageGroups(
   endTs: number
 ): UsageGroup[] {
   const timeWhere = 'AND ts >= @startTs AND ts <= @endTs'
-  const localOnlyFilter = "AND source_file NOT LIKE 'synced/%'"
+  const localOnlyFilter = 'AND is_synced_copy = 0'
   const params = { currentId: currentDeviceInstanceId ?? '', startTs, endTs }
 
   if (currentDeviceInstanceId) {
@@ -159,7 +159,7 @@ function getPeriodUsageGroups(
              SUM(cache_read_tokens) AS cache_read_tokens,
              SUM(cache_write_tokens) AS cache_write_tokens,
              SUM(thinking_tokens) AS thinking_tokens,
-             SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens + thinking_tokens) AS total_tokens
+             SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens) AS total_tokens
       FROM (
         SELECT COALESCE(NULLIF(tool, ''), 'unknown') AS tool,
                COALESCE(NULLIF(model, ''), 'unknown') AS model,
@@ -198,8 +198,7 @@ function getPeriodUsageGroups(
              (CASE WHEN input_tokens > 0 THEN input_tokens ELSE 0 END) +
              (CASE WHEN output_tokens > 0 THEN output_tokens ELSE 0 END) +
              (CASE WHEN cache_read_tokens > 0 THEN cache_read_tokens ELSE 0 END) +
-             (CASE WHEN cache_write_tokens > 0 THEN cache_write_tokens ELSE 0 END) +
-             (CASE WHEN thinking_tokens > 0 THEN thinking_tokens ELSE 0 END)
+             (CASE WHEN cache_write_tokens > 0 THEN cache_write_tokens ELSE 0 END)
            ) AS total_tokens
     FROM records
     WHERE 1=1 ${timeWhere}

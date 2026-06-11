@@ -68,6 +68,8 @@ export function getSyncedRecordById(db: Database.Database, id: string): SyncReco
 
 /**
  * Merge synced_records into records table so API queries can see them.
+ * These rows are marked as synced copies so summaries and uploads can keep
+ * local parsed records separate from records pulled from other devices.
  * Only inserts records that don't already exist in records.
  * Returns the number of newly inserted records.
  */
@@ -86,12 +88,12 @@ export function mergeSyncedRecordsIntoRecords(db: Database.Database): number {
       id, ts, ingested_at, synced_at, updated_at, line_offset,
       tool, model, provider, input_tokens, output_tokens,
       cache_read_tokens, cache_write_tokens, thinking_tokens,
-      cost, cost_source, session_id, source_file, device, device_instance_id
+      cost, cost_source, session_id, source_file, cwd, device, device_instance_id, platform, is_synced_copy
     ) VALUES (
       @id, @ts, @ingestedAt, @syncedAt, @updatedAt, 0,
       @tool, @model, @provider, @inputTokens, @outputTokens,
       @cacheReadTokens, @cacheWriteTokens, @thinkingTokens,
-      @cost, @costSource, @sessionId, @sourceFile, @device, @deviceInstanceId
+      @cost, @costSource, @sessionId, @sourceFile, @cwd, @device, @deviceInstanceId, @platform, 1
     )
   `)
 
@@ -120,6 +122,7 @@ export function mergeSyncedRecordsIntoRecords(db: Database.Database): number {
         sourceFile,
         device: row.device,
         deviceInstanceId: row.device_instance_id,
+        platform: (typeof row.platform === 'string' ? row.platform : '') || '',
         cwd: (typeof row.cwd === 'string' ? row.cwd : '') || '',
       })
     }

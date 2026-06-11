@@ -47,12 +47,12 @@ export function getRecordById(db: Database.Database, id: string): StatsRecord | 
 }
 
 export function getRecordsBySourceFile(db: Database.Database, sourceFile: string): StatsRecord[] {
-  const rows = db.prepare('SELECT * FROM records WHERE source_file = ?').all(sourceFile) as Record<string, unknown>[]
+  const rows = db.prepare('SELECT * FROM records WHERE source_file = ? AND is_synced_copy = 0').all(sourceFile) as Record<string, unknown>[]
   return rows.map(mapRowToRecord)
 }
 
 export function deleteRecordsBySourceFile(db: Database.Database, sourceFile: string): number {
-  const result = db.prepare('DELETE FROM records WHERE source_file = ?').run(sourceFile)
+  const result = db.prepare('DELETE FROM records WHERE source_file = ? AND is_synced_copy = 0').run(sourceFile)
   return result.changes
 }
 
@@ -62,11 +62,11 @@ export function getUnsyncedRecords(db: Database.Database, target?: string): Stat
         SELECT r.* FROM records r
         LEFT JOIN sync_record_state s
           ON s.record_id = r.id AND s.target = ?
-        WHERE r.source_file NOT LIKE 'synced/%'
+        WHERE r.is_synced_copy = 0
           AND (s.synced_at IS NULL OR r.updated_at > s.synced_at)
       `).all(target) as Record<string, unknown>[]
     : db.prepare(
-      'SELECT * FROM records WHERE synced_at IS NULL OR updated_at > synced_at'
+      'SELECT * FROM records WHERE is_synced_copy = 0 AND (synced_at IS NULL OR updated_at > synced_at)'
     ).all() as Record<string, unknown>[]
   return rows.map(mapRowToRecord)
 }

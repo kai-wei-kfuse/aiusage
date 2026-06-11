@@ -115,7 +115,7 @@
 {:else if data}
   {@const session = data.session}
   {@const records = data.records}
-  {@const totalTokens = session.inputTokens + session.outputTokens + (session.cacheReadTokens || 0) + (session.cacheWriteTokens || 0) + (session.thinkingTokens || 0)}
+  {@const totalTokens = session.inputTokens + session.outputTokens + (session.cacheReadTokens || 0) + (session.cacheWriteTokens || 0)}
 
   <!-- ── Header: identity + metrics ────────────────────────────── -->
   <div class="detail-header">
@@ -193,7 +193,7 @@
   <!-- ── Timeline ──────────────────────────────────────────────── -->
   <div class="timeline">
     {#each records as record, i}
-      {@const recordTotal = record.inputTokens + record.outputTokens + (record.cacheReadTokens || 0) + (record.cacheWriteTokens || 0) + (record.thinkingTokens || 0)}
+      {@const recordTotal = record.inputTokens + record.outputTokens + (record.cacheReadTokens || 0) + (record.cacheWriteTokens || 0)}
       {#if i > 0 && record.ts - records[i - 1].ts > 1000}
         <div class="gap-divider">
           <span class="gap-text">{formatGap(record.ts - records[i - 1].ts)}</span>

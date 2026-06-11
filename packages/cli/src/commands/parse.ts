@@ -779,7 +779,7 @@ export async function runParse(db: Database.Database, filterTool?: string, optio
   // Backfill platform for existing records that have an empty platform field.
   if (devicePlatform) {
     db.prepare(
-      `UPDATE records SET platform = ? WHERE platform = '' AND source_file NOT LIKE 'synced/%'`
+      `UPDATE records SET platform = ? WHERE platform = '' AND is_synced_copy = 0`
     ).run(devicePlatform)
   }
 
@@ -790,7 +790,7 @@ export async function runParse(db: Database.Database, filterTool?: string, optio
   // Backfill cwd for records parsed before this feature was added.
   // Reads only the first 2 KB of each file — enough to find the cwd field.
   const staleFiles = db.prepare(
-    `SELECT DISTINCT source_file FROM records WHERE cwd = '' AND source_file NOT LIKE 'synced/%'`
+    `SELECT DISTINCT source_file FROM records WHERE cwd = '' AND is_synced_copy = 0`
   ).all() as { source_file: string }[]
   for (const { source_file } of staleFiles) {
     try {
@@ -829,7 +829,7 @@ function backfillHermesSourceFiles(db: Database.Database): void {
     FROM records r
     WHERE r.tool = 'hermes'
       AND r.source_file NOT LIKE '%:session:%'
-      AND r.source_file NOT LIKE 'synced/%'
+      AND r.is_synced_copy = 0
   `).all() as { source_file: string; session_id: string }[]
 
   if (rows.length === 0) return
@@ -868,7 +868,7 @@ function backfillSkillNames(db: Database.Database): void {
     FROM tool_calls tc
     JOIN records r ON r.id = tc.record_id
     WHERE (tc.name = 'Skill' OR tc.name = 'skill__unknown')
-      AND r.source_file NOT LIKE 'synced/%'
+      AND r.is_synced_copy = 0
   `).all() as { id: string; record_id: string; ts: number; call_index: number; source_file: string; line_offset: number }[]
 
   if (rows.length === 0) return
@@ -917,7 +917,7 @@ function backfillCodexModels(db: Database.Database): void {
     SELECT id, source_file, line_offset
     FROM records
     WHERE tool = 'codex' AND model = 'unknown'
-      AND source_file NOT LIKE 'synced/%'
+      AND is_synced_copy = 0
   `).all() as { id: string; source_file: string; line_offset: number }[]
 
   if (rows.length === 0) return
@@ -979,7 +979,7 @@ function backfillMissingToolCalls(db: Database.Database, exchangeRate?: number):
     FROM records r
     LEFT JOIN tool_calls tc ON tc.record_id = r.id
     WHERE r.tool IN ('codex', 'openclaw', 'qoder')
-      AND r.source_file NOT LIKE 'synced/%'
+      AND r.is_synced_copy = 0
       AND tc.id IS NULL
   `).all() as { id: string; source_file: string; tool: Tool; line_offset: number; session_id: string }[]
 

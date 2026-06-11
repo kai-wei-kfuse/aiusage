@@ -48,8 +48,9 @@ function usageFromAny(parsed: any): {
 
   if (!usage || typeof usage !== 'object') return null
 
-  const details = usage.prompt_tokens_details ?? usage.input_tokens_details ?? {}
-  const cachedFromDetails = num(details.cached_tokens)
+  const inputDetails = usage.prompt_tokens_details ?? usage.input_tokens_details ?? {}
+  const outputDetails = usage.output_tokens_details ?? usage.completion_tokens_details ?? {}
+  const cachedFromDetails = num(inputDetails.cached_tokens)
   const rawInput =
     usage.input_tokens
     ?? usage.input
@@ -66,8 +67,10 @@ function usageFromAny(parsed: any): {
     ?? cachedFromDetails,
   )
 
+  const normalizedInput = Math.max(0, num(rawInput) - cacheRead)
+
   return {
-    inputTokens: Math.max(0, num(rawInput) - cachedFromDetails),
+    inputTokens: normalizedInput,
     outputTokens: num(usage.output_tokens ?? usage.output ?? usage.completion_tokens ?? usage.tokensOut),
     cacheReadTokens: cacheRead,
     cacheWriteTokens: num(
@@ -82,7 +85,8 @@ function usageFromAny(parsed: any): {
       usage.thinking_tokens
       ?? usage.reasoning_tokens
       ?? usage.reasoning_output_tokens
-      ?? details.reasoning_tokens,
+      ?? outputDetails.reasoning_tokens
+      ?? outputDetails.thinking_tokens,
     ),
   }
 }

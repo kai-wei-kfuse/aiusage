@@ -70,7 +70,7 @@ export function queryWidgetData(db: Database.Database, rangeDays: number = 30): 
 
   const rangeRow = db.prepare(`
     SELECT
-      COALESCE(SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens + thinking_tokens), 0) AS total,
+      COALESCE(SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens), 0) AS total,
       COALESCE(SUM(cost), 0) AS cost
     FROM records
     WHERE ts >= ? AND ts < ?
@@ -79,7 +79,7 @@ export function queryWidgetData(db: Database.Database, rangeDays: number = 30): 
   const modelRows = db.prepare(`
     SELECT
       model,
-      SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens + thinking_tokens) AS tokens
+      SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens) AS tokens
     FROM records
     WHERE ts >= ? AND ts < ?
     GROUP BY model
@@ -99,7 +99,7 @@ export function queryWidgetData(db: Database.Database, rangeDays: number = 30): 
   const toolRows = db.prepare(`
     SELECT
       tool,
-      SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens + thinking_tokens) AS tokens
+      SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens) AS tokens
     FROM records
     WHERE ts >= ? AND ts < ?
     GROUP BY tool
@@ -120,7 +120,7 @@ export function queryWidgetData(db: Database.Database, rangeDays: number = 30): 
   const dailyRows = db.prepare(`
     SELECT
       CAST((ts - ?) / 86400000 AS INTEGER) AS dayIndex,
-      SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens + thinking_tokens) AS tokens,
+      SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens) AS tokens,
       SUM(cost) AS cost
     FROM records
     WHERE ts >= ? AND ts < ?
@@ -151,7 +151,7 @@ export function queryWidgetData(db: Database.Database, rangeDays: number = 30): 
 
   return {
     todayTokens: {
-      total: todayRow.input + todayRow.output + todayRow.cacheRead + todayRow.cacheWrite + todayRow.thinking,
+      total: todayRow.input + todayRow.output + todayRow.cacheRead + todayRow.cacheWrite,
       input: todayRow.input,
       output: todayRow.output,
       cacheRead: todayRow.cacheRead,

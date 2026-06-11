@@ -64,6 +64,15 @@ describe('Records CRUD', () => {
     expect(records).toHaveLength(2)
   })
 
+  it('gets only local records by source file', () => {
+    insertRecord(db, createTestRecord({ id: 'r1', sourceFile: '/path/a.jsonl' }))
+    insertRecord(db, createTestRecord({ id: 'r2', sourceFile: '/path/a.jsonl' }))
+    db.prepare("UPDATE records SET is_synced_copy = 1 WHERE id = 'r2'").run()
+
+    const records = getRecordsBySourceFile(db, '/path/a.jsonl')
+    expect(records.map(record => record.id)).toEqual(['r1'])
+  })
+
   it('deletes records by source file', () => {
     insertRecord(db, createTestRecord({ id: 'r1', sourceFile: '/path/a.jsonl' }))
     insertRecord(db, createTestRecord({ id: 'r2', sourceFile: '/path/a.jsonl' }))
@@ -74,6 +83,17 @@ describe('Records CRUD', () => {
     expect(getRecordById(db, 'r1')).toBeNull()
     expect(getRecordById(db, 'r2')).toBeNull()
     expect(getRecordById(db, 'r3')).not.toBeNull()
+  })
+
+  it('does not delete synced copies that preserved the same source file', () => {
+    insertRecord(db, createTestRecord({ id: 'r1', sourceFile: '/path/a.jsonl' }))
+    insertRecord(db, createTestRecord({ id: 'r2', sourceFile: '/path/a.jsonl' }))
+    db.prepare("UPDATE records SET is_synced_copy = 1 WHERE id = 'r2'").run()
+
+    const deleted = deleteRecordsBySourceFile(db, '/path/a.jsonl')
+    expect(deleted).toBe(1)
+    expect(getRecordById(db, 'r1')).toBeNull()
+    expect(getRecordById(db, 'r2')).not.toBeNull()
   })
 
   it('gets unsynced records (synced_at is null)', () => {
@@ -99,6 +119,14 @@ describe('Records CRUD', () => {
 
     expect(getUnsyncedRecords(db, 'cloud')).toHaveLength(0)
     expect(getUnsyncedRecords(db, 's3:aiusage-data')).toHaveLength(1)
+  })
+
+  it('does not return synced copies in the upload queue', () => {
+    insertRecord(db, createTestRecord({ id: 'r1', sourceFile: '/remote/original.jsonl' }))
+    db.prepare("UPDATE records SET is_synced_copy = 1 WHERE id = 'r1'").run()
+
+    expect(getUnsyncedRecords(db)).toHaveLength(0)
+    expect(getUnsyncedRecords(db, 'github:user/repo')).toHaveLength(0)
   })
 
   it('upserts record on duplicate id', () => {

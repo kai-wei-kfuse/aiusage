@@ -70,7 +70,7 @@ describe('calculateCost', () => {
     expect(cost).toBeCloseTo(0.0105 + 0.0006, 6)
   })
 
-  it('calculates cost with thinking tokens', () => {
+  it('does not add thinking tokens on top of output cost', () => {
     const cost = calculateCost('claude-opus-4-6', {
       inputTokens: 1000,
       outputTokens: 500,
@@ -78,8 +78,8 @@ describe('calculateCost', () => {
       cacheWriteTokens: 0,
       thinkingTokens: 1000,
     })
-    // (1000/1M * 5) + (500/1M * 25) + (1000/1M * 25) — thinking uses output price
-    expect(cost).toBeCloseTo(0.005 + 0.0125 + 0.025, 6)
+    // outputTokens already includes any thinking/reasoning breakdown
+    expect(cost).toBeCloseTo(0.005 + 0.0125, 6)
   })
 
   it('returns 0 for unknown model', () => {
@@ -105,8 +105,7 @@ describe('calculateCost', () => {
     expect(cost).toBeCloseTo(0.0025 + 0.005, 6)
   })
 
-  it('uses output price for thinking when thinking price not set', () => {
-    // gpt-4o doesn't have thinking price, should use output price
+  it('does not charge thinking-only breakdown without output tokens', () => {
     const cost = calculateCost('gpt-4o', {
       inputTokens: 0,
       outputTokens: 0,
@@ -114,8 +113,7 @@ describe('calculateCost', () => {
       cacheWriteTokens: 0,
       thinkingTokens: 1000,
     })
-    // (1000/1M * 10) - uses output price for thinking
-    expect(cost).toBeCloseTo(0.01, 6)
+    expect(cost).toBe(0)
   })
 
   it('calculates qoder tier cost estimates', () => {

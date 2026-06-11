@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { unlinkSync, existsSync } from 'node:fs'
 import { initializeDatabase } from '../../src/db/index.js'
+import { migrateV10 } from '../../src/db/migrations/v10.js'
 
 describe('Database Schema', () => {
   let db: Database.Database
@@ -45,6 +46,7 @@ describe('Database Schema', () => {
     expect(columnNames).toContain('cost_source')
     expect(columnNames).toContain('session_id')
     expect(columnNames).toContain('source_file')
+    expect(columnNames).toContain('is_synced_copy')
     expect(columnNames).toContain('device')
     expect(columnNames).toContain('device_instance_id')
   })
@@ -88,6 +90,7 @@ describe('Database Schema', () => {
     expect(indexNames).toContain('idx_records_model')
     expect(indexNames).toContain('idx_records_session')
     expect(indexNames).toContain('idx_records_source')
+    expect(indexNames).toContain('idx_records_synced_copy')
   })
 
   it('sets WAL mode', () => {
@@ -110,7 +113,25 @@ describe('Database Schema', () => {
   it('records latest schema version', () => {
     initializeDatabase(db)
     const version = db.prepare('SELECT version FROM schema_version ORDER BY version DESC LIMIT 1').get()
-    expect((version as any).version).toBe(9)
+    expect((version as any).version).toBe(10)
+  })
+
+  it('v10 migration marks historical records that already exist in synced_records as synced copies', () => {
+    db.exec(`
+      CREATE TABLE schema_version (version INTEGER PRIMARY KEY, applied_at TEXT DEFAULT (datetime('now')));
+      CREATE TABLE records (id TEXT PRIMARY KEY, source_file TEXT NOT NULL);
+      CREATE TABLE synced_records (id TEXT PRIMARY KEY);
+      INSERT INTO records (id, source_file) VALUES ('local-1', '/local.jsonl'), ('remote-1', '/remote.jsonl');
+      INSERT INTO synced_records (id) VALUES ('remote-1');
+    `)
+
+    migrateV10(db)
+
+    const rows = db.prepare('SELECT id, is_synced_copy FROM records ORDER BY id').all() as any[]
+    expect(rows).toEqual([
+      { id: 'local-1', is_synced_copy: 0 },
+      { id: 'remote-1', is_synced_copy: 1 },
+    ])
   })
 
   it('queries visualization views successfully', () => {
@@ -139,7 +160,7 @@ describe('Database Schema', () => {
 
     const usageRow = db.prepare('SELECT * FROM v_usage_records WHERE id = ?').get('r1') as any
     expect(usageRow.timestamp).toBe(new Date(recordTs).toISOString().replace('T', ' '))
-    expect(usageRow.total_tokens).toBe(185)
+    expect(usageRow.total_tokens).toBe(165)
 
     const toolCallRow = db.prepare('SELECT * FROM v_tool_calls WHERE id = ?').get('tc1') as any
     expect(toolCallRow.name).toBe('Read')
@@ -147,7 +168,7 @@ describe('Database Schema', () => {
 
     const sessionRow = db.prepare('SELECT * FROM v_sessions WHERE session_id = ?').get('s1') as any
     expect(sessionRow.record_count).toBe(1)
-    expect(sessionRow.total_tokens).toBe(185)
+    expect(sessionRow.total_tokens).toBe(165)
     expect(sessionRow.total_cost).toBe(1.25)
   })
 })

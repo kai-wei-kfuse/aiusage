@@ -294,10 +294,10 @@ describe('Device filtering', () => {
       cacheReadTokens: 30,
       cacheWriteTokens: 15,
       thinkingTokens: 45,
-      totalTokens: 540,
+      totalTokens: 495,
     })
     expect(model.totalCost).toBeCloseTo(0.007)
-    expect(model.percentage).toBeCloseTo(64.3, 1)
+    expect(model.percentage).toBeCloseTo(62.3, 1)
   })
 
   it('models returns an empty list when only unknown models match', async () => {
@@ -346,10 +346,10 @@ describe('Device filtering', () => {
       cacheReadTokens: 20,
       cacheWriteTokens: 10,
       thinkingTokens: 30,
-      totalTokens: 210,
+      totalTokens: 180,
     })
     expect(model.totalCost).toBeCloseTo(0.004)
-    expect(model.percentage).toBeCloseTo(41.2, 1)
+    expect(model.percentage).toBeCloseTo(37.5, 1)
   })
 
   it('models returns local-only breakdown for the current device', async () => {
@@ -377,7 +377,7 @@ describe('Device filtering', () => {
       cacheReadTokens: 30,
       cacheWriteTokens: 15,
       thinkingTokens: 45,
-      totalTokens: 540,
+      totalTokens: 495,
     })
     expect(model.totalCost).toBeCloseTo(0.007)
     expect(model.percentage).toBeCloseTo(100, 1)
